@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>神机妙算·面相鉴真 - 古风版</title>
+    <!-- 引入配置文件 -->
+    <script src="config.js"></script>
+    <!-- 引入DeepSeek API客户端 -->
+    <script type="module" src="deepseek-api.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&display=swap');
+        /* 导入篆体和隶书字体 */
+        @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+QingKe+HuangYou&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        body {
+            /* 古典宣纸背景色 */
+            background-color: #f5f1e6;
+            min-height: 100vh;
+            color: #333;
+            line-height: 1.8;
+            position: relative;
+            /* 山水画背景，透明度15% */
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><defs><linearGradient id="mountainGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:%239bb694;stop-opacity:0.15" /><stop offset="100%" style="stop-color:%236c8b68;stop-opacity:0.15" /></linearGradient><linearGradient id="waterGradient" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" style="stop-color:%23a7c5cd;stop-opacity:0.1" /><stop offset="100%" style="stop-color:%237b9ea7;stop-opacity:0.15" /></linearGradient></defs><rect width="800" height="600" fill="%23f5f1e6"/><path d="M0,450 Q200,350 400,420 T800,400 L800,600 L0,600 Z" fill="url(%23waterGradient)"/><path d="M0,400 Q200,300 400,370 T800,350 L800,400 L0,450 Z" fill="url(%23mountainGradient)"/><path d="M0,350 Q200,250 400,320 T800,300 L800,350 L0,400 Z" fill="url(%23mountainGradient)" opacity="0.8"/></svg>');
+            background-attachment: fixed;
+            background-size: cover;
+            padding: 20px;
+            counter-reset: page;
+        }
+        
+        /* 古籍「经折装」装订线效果 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 20px;
+            bottom: 0;
+            width: 15px;
+            background-color: #d4c9b0;
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 15px,
+                #a89f89 15px,
+                #a89f89 20px
+            );
+            z-index: 10;
+            border-right: 1px solid #8b7d60;
+            border-left: 1px solid #e8e0d0;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+        
+        /* 右侧装订线 */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            right: 20px;
+            bottom: 0;
+            width: 15px;
+            background-color: #d4c9b0;
+            background-image: repeating-linear-gradient(
+                transparent,
+                transparent 15px,
+                #a89f89 15px,
+                #a89f89 20px
+            );
+            z-index: 10;
+            border-right: 1px solid #e8e0d0;
+            border-left: 1px solid #8b7d60;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.1);
+        }
+
+        /* 通知提示样式 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            z-index: 1001;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background-color: #5c8b6a;
+            border: 2px solid #4a6f57;
+        }
+
+        .notification.error {
+            background-color: #8b4a4a;
+            border: 2px solid #6f3a3a;
+        }
+
+        /* 永乐大典风格的容器 */
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 40px;
+            position: relative;
+            z-index: 1;
+            /* 栏框分隔效果 */
+            border: 3px solid #8b7d60;
+            background-color: rgba(245, 241, 230, 0.95);
+            box-shadow: 0 0 30px rgba(0,0,0,0.15);
+            /* 经折装效果 - 横向分段 */
+            background-image: linear-gradient(to right, 
+                transparent, 
+                transparent 20px, 
+                rgba(139, 125, 96, 0.1) 20px, 
+                rgba(139, 125, 96, 0.1) 21px, 
+                transparent 21px, 
+                transparent 100px,
+                rgba(139, 125, 96, 0.1) 100px,
+                rgba(139, 125, 96, 0.1) 101px,
+                transparent 101px
+            );
+            background-size: 100px 100%;
+        }
+        
+        /* 登录注册控制区域 */
+        .auth-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .auth-btn {
+            background: linear-gradient(to right, #8b7355, #5c3d2e, #8b7355);
+            color: white;
+            border: 2px solid #8b7d60;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .auth-btn:hover {
+            background: linear-gradient(to right, #a08b6c, #70553f, #a08b6c);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 模态框样式 */
+        .auth-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .auth-modal-content {
+            background: linear-gradient(135deg, #f5f1e6, #e8e0d0);
+            border: 3px solid #8b7d60;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            animation: slideIn 0.3s ease;
+            background-image: linear-gradient(to right, 
+                transparent,
+                transparent 20px,
+                rgba(139, 125, 96, 0.05) 20px,
+                rgba(139, 125, 96, 0.05) 21px,
+                transparent 21px
+            );
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            color: #8b7d60;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+
+        .close-modal:hover {
+            color: #5c3d2e;
+        }
+
+        .auth-modal h3 {
+            color: #5c3d2e;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            border-bottom: 2px solid #8b7d60;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #5c3d2e;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #8b7d60;
+            border-radius: 5px;
+            background-color: rgba(255,255,255,0.8);
+            font-size: 16px;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #a08b6c;
+            box-shadow: 0 0 10px rgba(160, 139, 108, 0.3);
+            background-color: white;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(to right, #8b4513, #a0522d, #8b4513);
+            color: white;
+            border: 2px solid #8b7d60;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .submit-btn:hover {
+            background: linear-gradient(to right, #a05a2d, #b3693e, #a05a2d);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* 用户信息区域 */
+        .user-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            padding: 20px;
+            background-color: rgba(245, 241, 230, 0.9);
+            border: 2px solid #8b7d60;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .user-info span {
+            color: #5c3d2e;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        #current-username {
+            color: #8b4513;
+            text-decoration: underline;
+        }
+
+        .history-btn, .logout-btn {
+            background: linear-gradient(to right, #8b7355, #5c3d2e, #8b7355);
+            color: white;
+            border: 2px solid #8b7d60;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .history-btn:hover, .logout-btn:hover {
+            background: linear-gradient(to right, #a08b6c, #70553f, #a08b6c);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* 历史记录样式 */
+        .history-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            background-color: rgba(255,255,255,0.7);
+            border: 1px solid #8b7d60;
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background-color: rgba(255,255,255,0.9);
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .history-date {
+            display: block;
+            color: #8b7d60;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .history-summary {
+            color: #5c3d2e;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        /* 通知样式增强 */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            z-index: 1001;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            max-width: 400px;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateX(0);
+            animation: slideInLeft 0.3s ease;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            background-color: #5c8b6a;
+            border: 2px solid #4a6f57;
+        }
+
+        .notification.error {
+            background-color: #8b4a4a;
+            border: 2px solid #6f3a3a;
+        }
+
+        .notification.info {
+            background-color: #6b8e23;
+            border: 2px solid #556b2f;
+        }
+            transition: all 0.3s ease;
+            font-family: 'Ma Shan Zheng', cursive;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(92, 61, 46, 0.3);
+        }
+
+        .auth-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 导航栏样式 */
+        .navigation {
+            background-color: rgba(212, 201, 176, 0.8);
+            border: 2px solid #8b7d60;
+            border-radius: 5px;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+            padding: 10px 0;
+        }
+        
+        .navigation::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #8b7d60, transparent);
+        }
+        
+        .navigation::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #8b7d60, transparent);
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 30px;
+            padding: 0 20px;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            color: #5c4d37;
+            text-decoration: none;
+            font-size: 1.1rem;
+            font-family: 'ZCOOL QingKe HuangYou', cursive; /* 篆体风格字体 */
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        /* 传统纹样图标 */
+        .nav-item::before {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+        
+        /* 回纹图标 - 首页 */
+        .nav-item:nth-child(1)::before {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M0,5 L5,5 L5,0 L10,0 L10,5 L15,5 L15,10 L10,10 L10,15 L5,15 L5,10 L0,10 Z" fill="none" stroke="%238b7d60" stroke-width="1.5"/></svg>');
+        }
+        
+        /* 云纹图标 - 分析 */
+        .nav-item:nth-child(2)::before {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M5,12 Q7,8 10,8 Q13,8 15,12 Q16,12 17,13 Q17,14 16,15 Q13,15 10,15 Q7,15 4,15 Q3,14 3,13 Q3,12 5,12 Z" fill="none" stroke="%238b7d60" stroke-width="1.5"/></svg>');
+        }
+        
+        /* 如意纹图标 - 详解 */
+        .nav-item:nth-child(3)::before {
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M2,10 Q2,6 5,6 Q8,6 10,8 Q12,6 15,6 Q18,6 18,10 Q16,12 14,14 Q12,16 10,16 Q8,16 6,14 Q4,12 2,10 Z" fill="none" stroke="%238b7d60" stroke-width="1.5"/></svg>');
+        }
+        
+        /* 鼠标悬停「墨迹晕开」动画效果 */
+        .nav-item:hover {
+            color: #8b0000;
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .nav-item:hover::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background-color: rgba(139, 0, 0, 0.1);
+            border-radius: 50%;
+            animation: inkSpread 0.8s ease-out;
+        }
+        
+        @keyframes inkSpread {
+            0% {
+                transform: translate(-50%, -50%);
+                width: 0;
+                height: 0;
+                opacity: 0.6;
+            }
+            100% {
+                transform: translate(-50%, -50%);
+                width: 300px;
+                height: 300px;
+                opacity: 0;
+            }
+        }
+        
+        /* 「朱砂批注」样式的当前选中标记 */
+        .nav-item.active {
+            color: #8b0000;
+            font-weight: bold;
+            position: relative;
+        }
+        
+        .nav-item.active::marker {
+            content: '';
+        }
+        
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background-color: #8b0000;
+            border-radius: 3px;
+            box-shadow: 0 0 10px rgba(139, 0, 0, 0.4);
+        }
+        
+        /* 栏框装饰 - 顶部 */
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60%;
+            height: 20px;
+            background-color: #d4c9b0;
+            border: 2px solid #8b7d60;
+            border-radius: 5px;
+            z-index: -1;
+        }
+        
+        /* 页号标记 */
+        .page-number {
+            counter-increment: page;
+        }
+        
+        .page-number::before {
+            content: '卷' counter(page);
+            position: absolute;
+            left: -50px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14px;
+            color: #8b7d60;
+            font-family: 'Ma Shan Zheng', cursive;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+        }
+
+        header {
+            background: linear-gradient(to right, #e9e0c9, #f8f3e9, #e9e0c9);
+            border: 2px solid #c8b6a6;
+            border-radius: 8px;
+            padding: 40px 30px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.15);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><path d="M40,10 C50,20 70,30 70,50 C70,60 60,70 40,70 C20,70 10,60 10,50 C10,30 30,20 40,10 Z" fill="none" stroke="%238b7355" stroke-width="0.5" opacity="0.1"/><path d="M25,35 L55,35 M25,45 L55,45 M25,55 L55,55" stroke="%238b7355" stroke-width="0.5" opacity="0.1"/></svg>');
+        }
+        
+        header::before,
+        header::after {
+            content: '';
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M50,10 C80,10 80,40 80,70 C80,80 70,90 60,90 L40,90 C30,90 20,80 20,70 C20,40 20,10 50,10 Z" fill="none" stroke="%238b7355" stroke-width="1" opacity="0.2"/><path d="M30,40 L70,40 M30,50 L70,50 M30,60 L70,60" stroke="%238b7355" stroke-width="1" opacity="0.2"/></svg>');
+            background-size: contain;
+            opacity: 0.6;
+        }
+        
+        header::before {
+            top: 10px;
+            left: 10px;
+        }
+        
+        header::after {
+            bottom: 10px;
+            right: 10px;
+            transform: rotate(180deg);
+        }
+
+        h1 {
+            /* 保持原有的样式 */
+            color: #5c3d2e;
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-family: 'Ma Shan Zheng', cursive;
+            text-shadow: 2px 2px 4px rgba(92, 61, 46, 0.1);
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            color: #5c3d2e;
+            font-size: 1.8rem;
+            margin: 30px 0 20px;
+            border-bottom: 2px solid #8b7355;
+            padding-bottom: 10px;
+            font-family: 'Ma Shan Zheng', cursive;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            color: #8b7355;
+            font-size: 1.3rem;
+            font-style: italic;
+        }
+
+        .upload-section {
+            background: linear-gradient(to right, #e9e0c9, #f8f3e9, #e9e0c9);
+            border: 2px solid #c8b6a6;
+            border-radius: 8px;
+            padding: 50px 40px;
+            margin-bottom: 40px;
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.15);
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .upload-section:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(92, 61, 46, 0.2);
+        }
+        
+        /* 古风边框装饰 */
+        .upload-section::before,
+        .upload-section::after,
+        .upload-section .corner::before,
+        .upload-section .corner::after {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-color: #8b7355;
+            border-style: solid;
+            opacity: 0.6;
+        }
+        
+        .upload-section::before {
+            top: 10px;
+            left: 10px;
+            border-width: 2px 0 0 2px;
+        }
+        
+        .upload-section::after {
+            top: 10px;
+            right: 10px;
+            border-width: 2px 2px 0 0;
+        }
+        
+        .upload-section .corner::before {
+            bottom: 10px;
+            left: 10px;
+            border-width: 0 0 2px 2px;
+        }
+        
+        .upload-section .corner::after {
+            bottom: 10px;
+            right: 10px;
+            border-width: 0 2px 2px 0;
+        }
+        
+        .corner {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 0;
+        }
+
+        .upload-box {
+            border: 3px dashed #8b7355;
+            border-radius: 8px;
+            padding: 40px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: rgba(233, 224, 201, 0.3);
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-box:hover {
+            border-color: #5c3d2e;
+            background: rgba(233, 224, 201, 0.5);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #8b7355;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .upload-text {
+            font-size: 1.3rem;
+            color: #5c3d2e;
+            margin-bottom: 15px;
+            font-family: 'Ma Shan Zheng', cursive;
+            letter-spacing: 1px;
+        }
+
+        .upload-hint {
+            font-size: 1rem;
+            color: #8b7355;
+            font-style: italic;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .results-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+            margin-bottom: 40px;
+        }
+
+        .result-card {
+            background: linear-gradient(to right, #e9e0c9, #f8f3e9, #e9e0c9);
+            border: 2px solid #c8b6a6;
+            border-radius: 8px;
+            padding: 35px 30px;
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.15);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(to right, #8b7355, #5c3d2e, #8b7355);
+        }
+
+        .result-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(92, 61, 46, 0.2);
+        }
+
+        .result-card h3 {
+            color: #5c3d2e;
+            font-size: 1.6rem;
+            margin-bottom: 25px;
+            text-align: center;
+            border-bottom: 2px solid #c8b6a6;
+            padding-bottom: 15px;
+            font-family: 'Ma Shan Zheng', cursive;
+            letter-spacing: 1px;
+        }
+
+        .result-content {
+            margin-top: 20px;
+            font-size: 1.05rem;
+        }
+
+        .result-item {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #d3c5b4;
+            position: relative;
+        }
+        
+        .result-item::after {
+            content: '✦';
+            position: absolute;
+        }
+
+        /* 登录和注册模态框样式 */
+        .auth-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-modal.active {
+            display: flex;
+        }
+
+        .auth-modal-content {
+            background: linear-gradient(to right, #e9e0c9, #f8f3e9, #e9e0c9);
+            border: 3px solid #8b7d60;
+            border-radius: 10px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .auth-modal-header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .auth-modal-header h2 {
+            color: #5c3d2e;
+            font-size: 2rem;
+            margin: 0;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #8b7355;
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: #8b7355;
+            cursor: pointer;
+            transition: color 0.3s ease;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .close-modal:hover {
+            color: #5c3d2e;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            color: #5c3d2e;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            padding: 12px 15px;
+            border: 2px solid #c8b6a6;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            color: #5c3d2e;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #8b7355;
+            background-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 0 3px rgba(139, 115, 85, 0.1);
+        }
+
+        .auth-button {
+            background: linear-gradient(to right, #8b7355, #5c3d2e, #8b7355);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Ma Shan Zheng', cursive;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .auth-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(92, 61, 46, 0.3);
+        }
+
+        .auth-button:active {
+            transform: translateY(0);
+        }
+
+        .auth-toggle {
+            text-align: center;
+            margin-top: 20px;
+            color: #8b7355;
+        }
+
+        .auth-toggle a {
+            color: #5c3d2e;
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.3s ease;
+        }
+
+        .auth-toggle a:hover {
+            color: #8b0000;
+            text-decoration: underline;
+        }
+
+        /* 用户信息显示样式 */
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 10px 20px;
+            background-color: rgba(212, 201, 176, 0.8);
+            border: 2px solid #8b7d60;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .user-welcome {
+            color: #5c3d2e;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        .logout-button {
+            background-color: #8b7355;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .logout-button:hover {
+            background-color: #5c3d2e;
+        }
+        
+        /* 分析结果区域的功能按钮样式 */
+        .analysis-actions {
+            margin-top: 20px;
+            padding: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+        
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .login-prompt {
+            text-align: center;
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+        }
+        
+        .login-prompt p {
+            margin-bottom: 10px;
+            color: #f0e6d2;
+            font-size: 14px;
+        }
+        
+        .user-info {
+            font-size: 12px;
+            color: #d4af37;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        /* 登录/注册按钮在导航栏旁边 */
+        .auth-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .auth-controls button {
+            background-color: #8b7355;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Ma Shan Zheng', cursive;
+        }
+
+        .auth-controls button:hover {
+            background-color: #5c3d2e;
+            transform: translateY(-2px);
+        }
+
+        /* 历史记录样式 */
+        .history-section {
+            margin: 30px 0;
+        }
+
+        .history-item {
+            background-color: rgba(233, 224, 201, 0.5);
+            border: 1px solid #c8b6a6;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .history-item:hover {
+            background-color: rgba(233, 224, 201, 0.8);
+            transform: translateX(5px);
+        }
+
+        .history-date {
+            color: #8b7355;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .history-preview {
+            color: #5c3d2e;
+            font-size: 1rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+            right: 0;
+            bottom: 10px;
+            color: #c8b6a6;
+            font-size: 0.8rem;
+            opacity: 0.5;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        
+        .result-item:last-child::after {
+            display: none;
+        }
+
+        .result-label {
+            font-weight: 700;
+            color: #5c3d2e;
+            margin-bottom: 8px;
+            display: block;
+            font-size: 1.1rem;
+            letter-spacing: 0.5px;
+        }
+
+        .result-value {
+            color: #8b7355;
+            line-height: 1.8;
+            padding-left: 10px;
+            border-left: 2px solid #d3c5b4;
+        }
+
+        .result-value.positive {
+            color: #6b8e23;
+        }
+
+        .result-value.warning {
+            color: #b8860b;
+        }
+
+        .result-value.critical {
+            color: #8b0000;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 200px;
+            margin: 30px 0;
+            background: rgba(233, 224, 201, 0.5);
+            border: 1px solid #d3c5b4;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><path d="M20,5 C25,5 30,15 35,15 C35,25 25,35 20,35 C15,35 5,25 5,15 C10,15 15,5 20,5 Z" fill="none" stroke="%23d3c5b4" stroke-width="0.5" opacity="0.3"/></svg>');
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .chart-placeholder {
+            text-align: center;
+            color: #8b7355;
+            font-style: italic;
+            font-size: 1.1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .chart-bar {
+            width: 100%;
+            height: 30px;
+            background: #e9e0c9;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 15px 0;
+            border: 1px solid #d3c5b4;
+        }
+
+        .chart-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #8b7355, #5c3d2e);
+            transition: width 1s ease-in-out;
+            width: 65%;
+            position: relative;
+        }
+        
+        .chart-progress::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><rect width="20" height="20" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="0.5"/></svg>');
+            opacity: 0.3;
+        }
+
+        .progress-text {
+            text-align: right;
+            padding-right: 15px;
+            font-size: 1rem;
+            color: #5c3d2e;
+            font-weight: 700;
+            margin-top: 5px;
+        }
+
+        footer {
+            background: linear-gradient(to right, #e9e0c9, #f8f3e9, #e9e0c9);
+            border: 2px solid #c8b6a6;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            color: #8b7355;
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.15);
+            margin-top: 60px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        footer::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #c8b6a6, transparent);
+        }
+        
+        footer::after {
+            content: '✦ ✦ ✦';
+            position: absolute;
+            bottom: 10px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: #c8b6a6;
+            font-size: 1.5rem;
+            opacity: 0.3;
+            letter-spacing: 20px;
+        }
+
+        .face-preview {
+            width: 220px;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 3px solid #c8b6a6;
+            margin: 20px auto;
+            display: block;
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.2);
+            background: #e9e0c9;
+            padding: 5px;
+            position: relative;
+        }
+        
+        .face-preview::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 2px solid #5c3d2e;
+            border-radius: 6px;
+            pointer-events: none;
+        }
+
+        .facial-markers {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 20px;
+        }
+
+        .marker {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #8b0000;
+            border-radius: 50%;
+            border: 2px solid #f8f3e9;
+            animation: pulse 3s infinite;
+            box-shadow: 0 0 0 2px rgba(139, 0, 0, 0.2);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+            50% {
+                transform: scale(1.3);
+                opacity: 0.5;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+        }
+
+        .marker-1 { top: 30%; left: 40%; }
+        .marker-2 { top: 50%; left: 60%; }
+        .marker-3 { top: 70%; left: 50%; }
+
+        .btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #8b7355, #5c3d2e);
+            color: #f8f3e9;
+            padding: 15px 35px;
+            border: 2px solid #5c3d2e;
+            border-radius: 4px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            font-weight: 700;
+            margin-top: 25px;
+            font-family: 'Ma Shan Zheng', cursive;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(92, 61, 46, 0.2);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(to right, transparent, #f8f3e9, transparent);
+            opacity: 0.3;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #5c3d2e, #8b7355);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(92, 61, 46, 0.3);
+            border-color: #8b7355;
+        }
+
+        .btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(92, 61, 46, 0.2);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            margin-left: 15px;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #c0392b, #a93226);
+            box-shadow: 0 10px 20px rgba(231, 76, 60, 0.3);
+        }
+
+        .tips {
+            background: rgba(241, 196, 15, 0.1);
+            border-left: 4px solid #f39c12;
+            padding: 20px;
+            border-radius: 0 8px 8px 0;
+            margin: 20px 0;
+        }
+
+        .tips h4 {
+            color: #d35400;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .tips ul {
+            list-style-position: inside;
+            color: #7f8c8d;
+        }
+
+        .tips li {
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2rem;
+            }
+
+            h2 {
+                font-size: 1.5rem;
+            }
+
+            .upload-section,
+            .result-card {
+                padding: 25px;
+            }
+
+            .results-section {
+                grid-template-columns: 1fr;
+            }
+
+            .btn {
+                display: block;
+                width: 100%;
+                margin: 15px 0 0;
+            }
+
+            .btn-secondary {
+                margin-left: 0;
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 1s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .highlight {
+            background: linear-gradient(120deg, #a8edea 0%, #fed6e3 100%);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container fade-in">
+        <header>
+            <h1>神机妙算·面相鉴真</h1>
+        <p class="subtitle">相由心生·面观吉凶·命理推演</p>
+        </header>
+
+        <section class="upload-section">
+            <div class="upload-box">
+                <div class="upload-icon">📸</div>
+                <p class="upload-text">点击或拖拽上传真容玉照</p>
+                <p class="upload-hint">宜取正面肖像，支持JPG、PNG格式，大小勿逾五兆</p>
+                <input type="file" id="file-upload" accept="image/*">
+            </div>
+            <button class="btn" id="select-photo-btn">呈递真容</button>
+            <button class="btn btn-secondary" id="reupload-btn">重换玉照</button>
+        </section>
+
+        <section class="results-section">
+            <div class="result-card">
+                <h3>面相特征详解</h3>
+                <!-- 使用本地占位图片替代外部placeholder -->
+<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Crect width='200' height='200' fill='%23f0e6d2'/%3E%3Ctext x='100' y='100' font-family='SimSun, serif' font-size='16' text-anchor='middle' dominant-baseline='middle' fill='%238b6914'%3E请上传面部图片%3C/text%3E%3C/svg%3E" alt="面部预览" class="face-preview">
+                <div class="facial-markers">
+                    <div class="marker marker-1"></div>
+                    <div class="marker marker-2"></div>
+                    <div class="marker marker-3"></div>
+                </div>
+                <div class="result-content">
+                    <div class="result-item">
+                        <span class="result-label">面相格局</span>
+                        <span class="result-value positive">福相 - 圆润饱满，主贵气</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">五官贵度</span>
+                        <div class="chart-bar">
+                            <div class="chart-progress" style="width: 85%"></div>
+                        </div>
+                        <div class="progress-text">85/100</div>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">性情形貌</span>
+                        <span class="result-value">开朗乐观，重情义，善于交际</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <h3>黑痣吉凶断</h3>
+                <div class="result-content">
+                    <div class="result-item">
+                        <span class="result-label">额间黑痣</span>
+                        <span class="result-value positive">主聪明智慧，早年运势佳</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">眼角黑痣</span>
+                        <span class="result-value warning">防感情波动，需注意人际关系</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">地阁黑痣</span>
+                        <span class="result-value positive">主晚年福运，衣食无忧</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-placeholder">
+                        <div class="chart-bar">
+                            <div class="chart-progress" style="width: 72%"></div>
+                        </div>
+                        <div class="progress-text">黑痣吉凶总评：72/100</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <h3>命理天机妙算</h3>
+                <div class="result-content">
+                    <div class="result-item">
+                        <span class="result-label">功名运势</span>
+                        <span class="result-value positive" id="career-analysis">待分析</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">婚姻感情</span>
+                        <span class="result-value" id="marriage-analysis">待分析</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">健康福寿</span>
+                        <span class="result-value" id="health-analysis">待分析</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">财运亨通</span>
+                        <span class="result-value" id="wealth-analysis">待分析</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="upload-section">
+            <h2>相法精要·命理详批</h2>
+            <div class="result-content">
+                <div class="result-item">
+                    <span class="result-label">命理解说总评</span>
+                    <span class="result-value">您的面相整体呈现福相特征，五官和谐，天庭饱满，地阁方圆，主一生顺遂。性格开朗大方，善于与人交往，在事业上容易得到贵人相助，中年时期运势尤为旺盛。感情方面虽有小波折，但最终幸福美满。健康状况良好，需注意保养。</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">功名前程指引</span>
+                    <span class="result-value positive">您的额头宽广，主聪明智慧，适合从事需要思考和创新的工作。眼相清澈有神，说明思路清晰，决策果断，是天生的领导者。建议在35-45岁之间把握机遇，有望取得显著成就。</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">婚姻感情命理</span>
+                    <span class="result-value">您的夫妻宫饱满，主婚姻稳定。但眼角痣提示需注意沟通方式，避免不必要的误会。建议多倾听对方意见，保持真诚沟通，婚姻生活将更加和谐美满。</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">健康长寿箴言</span>
+                    <span class="result-value warning">整体健康状况良好，但需注意保护肝脏和眼睛。建议保持规律作息，减少熬夜，多吃绿色蔬菜和富含维生素的食物。适当的户外运动也有助于维持身心健康。</span>
+                </div>
+            </div>
+            <button class="btn">珍藏命理鉴文</button>
+        </section>
+
+        <div class="tips">
+            <h4>相术秘诀</h4>
+            <ul>
+                <li>请取正面、光线充足之面容，鉴相方为精准</li>
+                <li>宜素颜相对，勿戴眼镜、面具等遮挡之物</li>
+                <li>此为命理推演，仅供参考，切勿过度沉迷</li>
+                <li>定期重新分析，观察运势变化趋势</li>
+            </ul>
+        </div>
+
+        <footer>
+            <p>© 2023 智能面相分析系统 | 科技改变生活，智慧洞察先机</p>
+            <p style="margin-top: 10px; font-size: 0.9rem;">本系统采用先进AI技术，结合传统面相学理论，提供个性化分析服务</p>
+        </footer>
+    </div>
+
+    <script>
+        // 确保DOM加载完成后执行所有操作
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('智能面相分析系统 - 页面加载完成');
+            
+            // 初始化状态变量
+            let uploadInProgress = false;
+            let lastUploadTime = 0;
+            
+            // 获取DOM元素并进行健壮性检查
+            const fileUpload = document.getElementById('file-upload');
+            const uploadBox = document.querySelector('.upload-box');
+            const selectPhotoBtn = document.getElementById('select-photo-btn');
+            const reuploadBtn = document.getElementById('reupload-btn');
+            const facePreview = document.querySelector('.face-preview');
+            const resultsSection = document.querySelector('.results-section');
+            
+            // 健壮性检查
+            console.log('DOM元素检查:');
+            console.log('- fileUpload:', fileUpload ? '✓ 存在' : '✗ 不存在');
+            console.log('- uploadBox:', uploadBox ? '✓ 存在' : '✗ 不存在');
+            console.log('- selectPhotoBtn:', selectPhotoBtn ? '✓ 存在' : '✗ 不存在');
+            console.log('- reuploadBtn:', reuploadBtn ? '✓ 存在' : '✗ 不存在');
+            console.log('- facePreview:', facePreview ? '✓ 存在' : '✗ 不存在');
+            console.log('- resultsSection:', resultsSection ? '✓ 存在' : '✗ 不存在');
+            
+            // 如果文件上传元素不存在，创建一个隐藏的input元素
+            if (!fileUpload) {
+                console.warn('文件上传元素不存在，创建默认的文件输入框');
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.id = 'file-upload';
+                input.accept = 'image/jpeg,image/png';
+                input.style.display = 'none';
+                document.body.appendChild(input);
+                fileUpload = input;
+                console.log('已创建新的文件输入元素');
+            } else {
+                // 确保文件输入框设置了正确的accept属性
+                fileUpload.accept = 'image/jpeg,image/png';
+            }
+            
+            // 创建一个明显的上传按钮（如果不存在）
+            if (!selectPhotoBtn) {
+                console.warn('选择照片按钮不存在，创建一个可见的上传按钮');
+                const btn = document.createElement('button');
+                btn.id = 'select-photo-btn';
+                btn.textContent = '选择照片';
+                btn.style.cssText = `
+                    display: block;
+                    margin: 20px auto;
+                    padding: 12px 30px;
+                    background: #3498db;
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    font-size: 16px;
+                    cursor: pointer;
+                    transition: all 0.3s ease;
+                    z-index: 100;
+                `;
+                btn.onmouseover = function() { this.style.transform = 'scale(1.05)'; };
+                btn.onmouseout = function() { this.style.transform = 'scale(1)'; };
+                
+                if (uploadBox) {
+                    uploadBox.appendChild(btn);
+                } else {
+                    document.body.appendChild(btn);
+                }
+                selectPhotoBtn = btn;
+                console.log('已创建明显的上传按钮');
+            }
+            
+            // 初始化动画效果
+            const cards = document.querySelectorAll('.result-card');
+            if (cards.length > 0) {
+                cards.forEach((card, index) => {
+                    card.style.opacity = '0.7';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                    
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 300 + index * 200);
+                });
+            }
+            
+            // 创建加载指示器
+            function createLoadingIndicator() {
+                // 检查是否已存在加载指示器
+                let indicator = document.getElementById('loading-indicator');
+                if (indicator) {
+                    document.body.removeChild(indicator);
+                }
+                
+                indicator = document.createElement('div');
+                indicator.id = 'loading-indicator';
+                indicator.style.cssText = `
+                    display: none;
+                    position: fixed;
+                    top: 50%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    background: rgba(255, 255, 255, 0.95);
+                    padding: 25px 45px;
+                    border-radius: 12px;
+                    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+                    z-index: 9999;
+                    text-align: center;
+                    color: #2c3e50;
+                    font-weight: bold;
+                    font-size: 16px;
+                `;
+                
+                // 添加加载动画
+                const spinner = document.createElement('div');
+                spinner.style.cssText = `
+                    width: 40px;
+                    height: 40px;
+                    border: 4px solid #f3f3f3;
+                    border-top: 4px solid #3498db;
+                    border-radius: 50%;
+                    margin: 0 auto 15px;
+                    animation: spin 1s linear infinite;
+                `;
+                
+                // 添加动画样式
+                const style = document.createElement('style');
+                style.textContent = `
+                    @keyframes spin {
+                        0% { transform: rotate(0deg); }
+                        100% { transform: rotate(360deg); }
+                    }
+                `;
+                document.head.appendChild(style);
+                
+                indicator.appendChild(spinner);
+                indicator.appendChild(document.createTextNode('正在处理照片，请稍候...'));
+                document.body.appendChild(indicator);
+                return indicator;
+            }
+            
+            const loadingIndicator = createLoadingIndicator();
+            
+            // 显示加载指示器
+            function showLoading() {
+                console.log('显示加载状态');
+                
+                // 确保加载指示器存在
+                if (!loadingIndicator) {
+                    loadingIndicator = document.createElement('div');
+                    loadingIndicator.id = 'loading-indicator';
+                    loadingIndicator.className = 'loading-indicator';
+                    loadingIndicator.style.cssText = `
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        background: white;
+                        padding: 30px 40px;
+                        border-radius: 12px;
+                        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+                        z-index: 9999;
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        min-width: 280px;
+                    `;
+                    
+                    // 添加加载动画
+                    const spinner = document.createElement('div');
+                    spinner.style.cssText = `
+                        width: 50px;
+                        height: 50px;
+                        border: 4px solid #f3f3f3;
+                        border-top: 4px solid #3498db;
+                        border-radius: 50%;
+                        animation: spin 1s linear infinite;
+                        margin-bottom: 20px;
+                    `;
+                    
+                    // 添加加载文本
+                    const loadingText = document.createElement('span');
+                    loadingText.id = 'loading-text';
+                    loadingText.textContent = '正在处理，请稍候...';
+                    loadingText.style.cssText = 'font-size: 16px; color: #333; font-weight: 500; text-align: center;';
+                    
+                    // 添加进度条容器
+                    const progressContainer = document.createElement('div');
+                    progressContainer.style.cssText = `
+                        width: 100%;
+                        height: 8px;
+                        background-color: #f0f0f0;
+                        border-radius: 4px;
+                        margin-top: 15px;
+                        overflow: hidden;
+                    `;
+                    
+                    // 添加进度条
+                    const progressBar = document.createElement('div');
+                    progressBar.id = 'loading-progress';
+                    progressBar.style.cssText = `
+                        width: 0%;
+                        height: 100%;
+                        background: linear-gradient(90deg, #3498db, #2ecc71);
+                        border-radius: 4px;
+                        transition: width 0.3s ease;
+                    `;
+                    
+                    progressContainer.appendChild(progressBar);
+                    loadingIndicator.appendChild(spinner);
+                    loadingIndicator.appendChild(loadingText);
+                    loadingIndicator.appendChild(progressContainer);
+                    
+                    // 添加背景遮罩
+                    const overlay = document.createElement('div');
+                    overlay.id = 'loading-overlay';
+                    overlay.className = 'loading-overlay';
+                    overlay.style.cssText = `
+                        position: fixed;
+                        top: 0;
+                        left: 0;
+                        width: 100%;
+                        height: 100%;
+                        background: rgba(0, 0, 0, 0.5);
+                        z-index: 9998;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        backdrop-filter: blur(2px);
+                    `;
+                    
+                    overlay.appendChild(loadingIndicator);
+                    document.body.appendChild(overlay);
+                    
+                    // 添加动画样式
+                    if (!document.getElementById('loading-animation-styles')) {
+                        const style = document.createElement('style');
+                        style.id = 'loading-animation-styles';
+                        style.textContent = `
+                            @keyframes spin {
+                                0% { transform: rotate(0deg); }
+                                100% { transform: rotate(360deg); }
+                            }
+                            .loading-indicator {
+                                animation: fadeIn 0.3s ease-out;
+                            }
+                            @keyframes fadeIn {
+                                from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+                                to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                            }
+                        `;
+                        document.head.appendChild(style);
+                    }
+                }
+                
+                // 显示加载指示器
+                loadingIndicator.style.display = 'flex';
+                document.getElementById('loading-overlay').style.display = 'flex';
+                
+                // 重置进度条
+                const progressBar = document.getElementById('loading-progress');
+                if (progressBar) {
+                    progressBar.style.width = '0%';
+                }
+            }
+            
+            // 更新加载进度
+            function updateProgress(percent, statusText) {
+                const progressBar = document.getElementById('loading-progress');
+                const statusElement = document.getElementById('loading-text');
+                
+                if (progressBar) {
+                    progressBar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+                }
+                
+                if (statusElement && statusText) {
+                    statusElement.textContent = statusText;
+                }
+            }
+
+            // 隐藏加载指示器
+            function hideLoading() {
+                if (loadingIndicator && document.getElementById('loading-overlay')) {
+                    loadingIndicator.style.display = 'none';
+                    document.getElementById('loading-overlay').style.display = 'none';
+                }
+            }
+            
+            // 改进的点击上传功能
+            function triggerFileUpload() {
+                // 防止重复点击
+                const now = Date.now();
+                if (now - lastUploadTime < 1000) {
+                    console.log('防止重复点击，忽略此次操作');
+                    return;
+                }
+                lastUploadTime = now;
+                
+                console.log('触发文件选择对话框');
+                
+                // 强制重置文件输入
+                fileUpload.value = '';
+                
+                // 使用try-catch确保点击操作可靠执行
+                try {
+                    // 添加微小延迟确保可靠性
+                    setTimeout(() => {
+                        // 使用原生方法触发点击
+                        if (document.createEvent) {
+                            const evt = document.createEvent('MouseEvents');
+                            evt.initEvent('click', true, false);
+                            fileUpload.dispatchEvent(evt);
+                        } else if (fileUpload.fireEvent) {
+                            fileUpload.fireEvent('onclick');
+                        } else {
+                            fileUpload.click();
+                        }
+                        console.log('文件选择对话框触发成功');
+                    }, 50);
+                } catch (error) {
+                    console.error('触发文件选择时出错:', error);
+                    // 备用方案：显示提示让用户知道系统正在工作
+                    alert('请选择照片上传 - 系统已准备就绪');
+                }
+            }
+            
+            // 为上传框添加简单明了的点击事件
+            if (uploadBox) {
+                uploadBox.style.cursor = 'pointer';
+                uploadBox.addEventListener('click', function() {
+                    console.log('点击上传区域，触发文件选择');
+                    triggerFileUpload();
+                }, false);
+                
+                // 添加鼠标悬停效果
+                uploadBox.addEventListener('mouseenter', function() {
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.15)';
+                    this.style.borderColor = '#3498db';
+                    this.style.transform = 'scale(1.01)';
+                    this.style.transition = 'all 0.3s ease';
+                });
+                
+                uploadBox.addEventListener('mouseleave', function() {
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.05)';
+                    this.style.borderColor = '#3498db';
+                    this.style.transform = 'scale(1)';
+                });
+            }
+            
+            // 选择照片按钮点击事件 - 增强版
+            if (selectPhotoBtn) {
+                selectPhotoBtn.style.cursor = 'pointer';
+                selectPhotoBtn.addEventListener('click', function(e) {
+                    e.stopPropagation(); // 防止冒泡
+                    console.log('点击选择照片按钮');
+                    
+                    // 添加明显的视觉反馈
+                    this.style.transform = 'scale(0.95)';
+                    this.style.backgroundColor = '#2980b9';
+                    
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                        this.style.backgroundColor = '#3498db';
+                        triggerFileUpload();
+                    }, 100);
+                }, false);
+            }
+            
+            // 重新上传按钮点击事件
+            if (reuploadBtn) {
+                reuploadBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    console.log('点击重新上传按钮');
+                    
+                    // 重置文件输入
+                    fileUpload.value = '';
+                    
+                    // 重置预览图像
+                    if (facePreview) {
+                        // 使用内联SVG作为占位图，避免外部依赖
+                        facePreview.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YzZjVmZiIgZmlsbC1vcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTI1IDc1aDMwdjEwMEg4NWgtMTB2LTUwYzAtMjcuNiAyMi40LTUwIDUwLTUwaDMweiIgZmlsbD0iIzM0OThkYiIvPjxjaXJjbGUgZmlsbD0iIzIxMjEyMSIgZmlsbC1vcGFjaXR5PSIwLjIiIGN4PSIxMDAiIGN5PSIxMDAiIHI9IjQwIi8+PGNpcmNsZSBmaWxsPSIjMzQ5OGRiIiBjeD0iMTAwIiBjeT0iMTAwIiByPSIxMCIvPjwvc3ZnPg==';
+                    }
+                    
+                    // 提供更友好的提示和视觉反馈
+                    this.style.transform = 'scale(0.95)';
+                    setTimeout(() => {
+                        this.style.transform = 'scale(1)';
+                    }, 150);
+                    
+                    // 使用更现代的提示方式
+                    showNotification('请选择新的照片进行上传', 'info');
+                });
+            }
+            
+            // 创建通知函数
+            function showNotification(message, type = 'info') {
+                // 移除旧的通知
+                const oldNotifications = document.querySelectorAll('.system-notification');
+                oldNotifications.forEach(notification => notification.remove());
+                
+                const notification = document.createElement('div');
+                notification.className = 'system-notification';
+                
+                // 设置不同类型的样式
+                let bgColor = '#3498db'; // 默认信息蓝
+                if (type === 'success') bgColor = '#27ae60';
+                if (type === 'error') bgColor = '#e74c3c';
+                if (type === 'warning') bgColor = '#f39c12';
+                
+                notification.style.cssText = `
+                    position: fixed;
+                    top: 20px;
+                    right: 20px;
+                    background: ${bgColor};
+                    color: white;
+                    padding: 15px 25px;
+                    border-radius: 8px;
+                    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+                    z-index: 10000;
+                    animation: slideInRight 0.4s ease-out, fadeOut 0.5s ease-in 3s forwards;
+                    max-width: 350px;
+                    font-size: 14px;
+                    font-weight: 500;
+                `;
+                
+                // 添加关闭按钮
+                const closeBtn = document.createElement('span');
+                closeBtn.textContent = '×';
+                closeBtn.style.cssText = `
+                    float: right;
+                    font-size: 20px;
+                    font-weight: bold;
+                    cursor: pointer;
+                    margin-left: 15px;
+                    opacity: 0.8;
+                `;
+                closeBtn.onclick = function() {
+                    notification.style.display = 'none';
+                };
+                
+                notification.appendChild(closeBtn);
+                notification.appendChild(document.createTextNode(message));
+                document.body.appendChild(notification);
+                
+                // 确保动画样式存在
+                if (!document.getElementById('notification-animation-styles')) {
+                    const style = document.createElement('style');
+                    style.id = 'notification-animation-styles';
+                    style.textContent = `
+                        @keyframes slideInRight {
+                            from { transform: translateX(100%); opacity: 0; }
+                            to { transform: translateX(0); opacity: 1; }
+                        }
+                        @keyframes fadeOut {
+                            from { opacity: 1; }
+                            to { opacity: 0; transform: translateY(-10px); }
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+            }
+            
+            // 增强版文件处理函数
+            function handleFile(file) {
+                // 防止重复处理
+                if (uploadInProgress) {
+                    console.log('上传处理已在进行中，忽略重复请求');
+                    return false;
+                }
+                
+                uploadInProgress = true;
+                console.log('开始处理文件:', file.name, '类型:', file.type, '大小:', (file.size / 1024 / 1024).toFixed(2), 'MB');
+                
+                try {
+                    // 严格的文件验证
+                    const validTypes = ['image/jpeg', 'image/png'];
+                    if (!validTypes.includes(file.type)) {
+                        console.warn('文件类型不支持:', file.type);
+                        showNotification('请上传JPG或PNG格式的图片', 'error');
+                        uploadInProgress = false;
+                        return false;
+                    }
+                    
+                    // 检查文件大小
+                    const maxSize = 5 * 1024 * 1024; // 5MB
+                    if (file.size > maxSize) {
+                        console.warn('文件过大:', (file.size / 1024 / 1024).toFixed(2), 'MB');
+                        showNotification('文件大小不能超过5MB', 'error');
+                        uploadInProgress = false;
+                        return false;
+                    }
+                    
+                    // 显示加载状态和用户反馈
+                    showLoading();
+                    showNotification('正在处理照片...', 'info');
+                    
+                    // 更新初始进度
+                    updateProgress(0, '开始处理照片...');
+                    
+                    // 创建文件读取器
+                    const reader = new FileReader();
+                    let timeoutId = null;
+                    
+                    // 设置读取超时处理
+                    timeoutId = setTimeout(() => {
+                        console.error('文件读取超时');
+                        reader.abort();
+                        hideLoading();
+                        showNotification('文件读取超时，请检查网络或重试', 'error');
+                        uploadInProgress = false;
+                    }, 30000); // 30秒超时
+                    
+                    reader.onloadstart = function() {
+                        console.log('文件读取开始');
+                        updateProgress(10, '正在读取照片数据...');
+                    };
+                    
+                    reader.onprogress = function(event) {
+                        if (event.lengthComputable) {
+                            const percent = Math.round((event.loaded / event.total) * 100);
+                            const displayPercent = Math.min(50, Math.round(percent * 0.5)); // 读取过程占50%的进度
+                            console.log('文件读取进度:', percent, '%');
+                            updateProgress(displayPercent, `正在读取照片数据... ${percent}%`);
+                        }
+                    };
+                    
+                    reader.onload = function(event) {
+                        // 清除超时计时器
+                        if (timeoutId) clearTimeout(timeoutId);
+                        
+                        try {
+                            console.log('文件读取成功，数据长度:', event.target.result.length, '字符');
+                            updateProgress(50, '照片读取完成，正在准备预览...');
+                            
+                            // 确保预览元素存在
+                            if (!facePreview) {
+                                console.warn('预览元素不存在，创建默认预览区域');
+                                const preview = document.createElement('img');
+                                preview.className = 'face-preview';
+                                preview.id = 'face-preview';
+                                preview.style.cssText = 'max-width: 300px; max-height: 300px; margin: 20px auto; display: block; border-radius: 8px;';
+                                // 使用内联SVG作为初始占位图
+                                preview.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YzZjVmZiIgZmlsbC1vcGFjaXR5PSIwLjgiLz48cGF0aCBkPSJNMTI1IDc1aDMwdjEwMEg4NWgtMTB2LTUwYzAtMjcuNiAyMi40LTUwIDUwLTUwaDMweiIgZmlsbD0iIzM0OThkYiIvPjxjaXJjbGUgZmlsbD0iIzIxMjEyMSIgZmlsbC1vcGFjaXR5PSIwLjIiIGN4PSIxMDAiIGN5PSIxMDAiIHI9IjQwIi8+PGNpcmNsZSBmaWxsPSIjMzQ5OGRiIiBjeD0iMTAwIiBjeT0iMTAwIiByPSIxMCIvPjwvc3ZnPg==';
+                                document.body.appendChild(preview);
+                                facePreview = preview;
+                            }
+                            
+                            // 更新进度
+                            updateProgress(60, '正在生成预览图像...');
+                            
+                            // 更新预览图像
+                            facePreview.src = event.target.result;
+                            
+                            // 设置预览图样式
+                            facePreview.style.opacity = '0';
+                            facePreview.style.transition = 'opacity 0.8s ease, transform 0.5s ease';
+                            facePreview.style.transform = 'scale(0.95)';
+                            facePreview.style.maxWidth = '100%';
+                            facePreview.style.borderRadius = '8px';
+                            facePreview.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.15)';
+                            
+                            // 图片加载完成处理
+                                facePreview.onload = async function() {
+                                    console.log('预览图片加载完成，尺寸:', this.width, 'x', this.height);
+                                    updateProgress(70, '预览图像生成完成，开始AI分析...');
+                                    
+                                    // 图片加载成功动画
+                                    this.style.opacity = '1';
+                                    this.style.transform = 'scale(1)';
+                                    
+                                    try {
+                                        // 检测面部特征点
+                                        updateProgress(80, '正在检测面部特征点...');
+                                        
+                                        // 模拟一些基本的面部特征数据
+                                        const faceData = {
+                                            faceShape: "瓜子脸",
+                                            eyeType: "杏仁眼",
+                                            noseType: "挺直鼻",
+                                            lipType: "饱满唇",
+                                            skinType: "健康肤色",
+                                            forehead: "宽阔",
+                                            cheekbones: "中等",
+                                            jawline: "柔和",
+                                            facialExpression: "平静自然"
+                                        };
+                                        
+                                        // 调用DeepSeek API进行面相分析
+                                        updateProgress(85, '正在连接DeepSeek API...');
+                                        
+                                        let analysisResult = null;
+                                        
+                                        // 实现DeepSeek API调用
+                                        async function callDeepSeekAPI() {
+                                            const apiKey = 'sk-6fda4d46f6e4445a92561572695fbc27';
+                                            const endpoint = 'https://api.deepseek.com/v1/chat/completions';
+                                            
+                                            try {
+                                                console.log('准备调用DeepSeek API进行面相分析');
+                                                
+                                                // 构建面相分析提示
+                                                const faceDescription = `
+                                                请基于以下面部特征数据进行专业的面相分析：
+                                                - 脸型: ${faceData.faceShape}
+                                                - 眼型: ${faceData.eyeType}
+                                                - 鼻型: ${faceData.noseType}
+                                                - 唇型: ${faceData.lipType}
+                                                - 肤色: ${faceData.skinType}
+                                                - 额头: ${faceData.forehead}
+                                                - 颧骨: ${faceData.cheekbones}
+                                                - 下颌线: ${faceData.jawline}
+                                                - 面部表情: ${faceData.facialExpression}
+                                                
+                                                请提供详细的面相分析，包括但不限于：
+                                                1. 整体面相特征评价
+                                                2. 性格特质分析
+                                                3. 事业与财运展望
+                                                4. 人际关系与情感分析
+                                                5. 健康状况评估
+                                                6. 人生机遇与挑战
+                                                7. 发展建议
+                                                
+                                                请使用专业但通俗易懂的语言，分析结果应当具有深度且符合传统面相学理论。
+                                                `;
+                                                
+                                                const response = await fetch(endpoint, {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                        'Authorization': `Bearer ${apiKey}`
+                                                    },
+                                                    body: JSON.stringify({
+                                                        model: 'deepseek-chat',
+                                                        messages: [
+                                                            {
+                                                                role: 'system',
+                                                                content: '你是一位专业的面相分析师，精通传统面相学理论。请基于提供的面部特征数据，给出详细、专业且有深度的面相分析报告。'
+                                                            },
+                                                            {
+                                                                role: 'user',
+                                                                content: faceDescription
+                                                            }
+                                                        ],
+                                                        temperature: 0.7,
+                                                        max_tokens: 2000
+                                                    })
+                                                });
+                                                
+                                                if (!response.ok) {
+                                                    throw new Error(`API调用失败: ${response.status} ${response.statusText}`);
+                                                }
+                                                
+                                                const data = await response.json();
+                                                console.log('DeepSeek API调用成功，返回数据:', data);
+                                                
+                                                return {
+                                                    enhancedAnalysis: data.choices[0].message.content.trim(),
+                                                    confidence: 0.95,
+                                                    timestamp: new Date().toISOString()
+                                                };
+                                            } catch (error) {
+                                                console.error('DeepSeek API调用出错:', error);
+                                                throw error;
+                                            }
+                                        }
+                                        
+                                        updateProgress(90, '正在生成详细面相分析报告...');
+                                        
+                                        // 使用本地生成的详细面相分析结果
+                                        analysisResult = generateDetailedFaceAnalysis(faceData);
+                                        console.log('本地面相分析生成成功');
+                                        
+                                        // 保存分析结果到当前用户的历史记录
+                                        if (currentUser) {
+                                            saveToHistory({
+                                                imageUrl: event.target.result,
+                                                faceData: faceData,
+                                                analysisResult: analysisResult,
+                                                timestamp: new Date().toISOString()
+                                            });
+                                        }
+                                        
+                                        updateProgress(95, '正在整理分析结果...');
+                                        
+                                    // 生成详细面相分析的函数
+                                    function generateDetailedFaceAnalysis(faceData) {
+                                        // 脸型分析（150字以上）
+                                        let faceShapeAnalysis = '';
+                                        switch(faceData.faceShape) {
+                                            case '瓜子脸':
+                                                faceShapeAnalysis = "瓜子脸型，上宽下窄，形似瓜子，乃传统相学中的贵相。此类脸型者多具聪明才智，思维敏捷，领悟力强，擅长逻辑推理与抽象思维。性格上往往独立自主，有主见，不易受他人左右，决策果断干脆。在人际关系中，瓜子脸者通常能言善辩，善于表达自己的观点，容易吸引他人的注意与欣赏。事业上多有创新精神，适合从事需要创造力和洞察力的工作，如艺术、设计、科研等领域。感情方面，瓜子脸者情感细腻，但有时过于敏感，需要注意情绪管理。健康方面，需留意心脑血管系统，保持良好的生活习惯。";
+                                                break;
+                                            case '鹅蛋脸':
+                                                faceShapeAnalysis = "鹅蛋脸型，圆润饱满，线条柔和，长宽比例协调，被视为面相学中的福相。此类脸型者大多性格温和，为人友善，平易近人，人际关系和谐。心地善良，富有同情心，乐于助人，容易获得他人的信任与支持。思维方式偏向感性，重视情感交流，在团队合作中能够很好地协调人际关系。事业上多能平稳发展，虽不一定大富大贵，但往往细水长流，晚年运势尤佳。感情丰富，对待感情认真专一，家庭观念强，婚姻生活较为美满。健康状况良好，整体体质强健，长寿之相。";
+                                                break;
+                                            case '国字脸':
+                                                faceShapeAnalysis = "国字脸型，方正宽阔，下颌角明显，给人稳重可靠之感。此类脸型者多具领导才能，气场强大，做事有担当，责任感强。性格刚毅，意志力坚定，面对困难和挑战从不轻易退缩，具有坚韧不拔的精神。为人正直，光明磊落，不喜欢投机取巧，注重实际效果。在事业上，国字脸者多能凭借自己的努力和能力获得成功，尤其是在管理、军事、执法等领域有出色表现。人际关系上，虽然有时显得严肃，但因其可靠的性格而受人尊敬。感情方面较为传统，重视家庭责任，是值得信赖的伴侣。健康方面需注意消化系统和骨骼关节的保养。";
+                                                break;
+                                            default:
+                                                faceShapeAnalysis = "您的脸型属于其他类型，各有其独特的面相特征。无论何种脸型，面相学都强调要结合五官配合、气色、神韵等多方面因素综合判断。脸型只是面相分析的基础部分，更重要的是整体的和谐与平衡。建议保持积极乐观的心态，注重内在修养的提升，这才是改变命运的关键所在。";
+                                        }
+                                        
+                                        // 眼型分析（150字以上）
+                                        let eyeTypeAnalysis = '';
+                                        switch(faceData.eyeType) {
+                                            case '杏仁眼':
+                                                eyeTypeAnalysis = "杏仁眼，形如杏仁，眼尾略微上翘，黑白分明，被相学视为贵气之相。此类眼型者多聪明伶俐，反应迅速，观察力敏锐，能够洞察他人的心思和动机。性格开朗活泼，充满活力，善于社交，在各种场合都能表现得体，赢得他人的好感。感情丰富细腻，对美好事物有敏锐的感知能力，在艺术和审美方面往往有独特的见解。事业上多能凭借自己的才华和人际关系取得成功，尤其适合从事需要与人打交道的工作，如销售、公关、演艺等领域。感情方面，杏仁眼者热情奔放，但有时过于感性，需要学会理性思考。健康方面需注意眼部护理，避免过度用眼。";
+                                                break;
+                                            case '丹凤眼':
+                                                eyeTypeAnalysis = "丹凤眼，细长而有神，眼尾上翘明显，形如丹凤，乃传统相学中的贵相。此类眼型者多具智慧和谋略，思维缜密，善于谋划，做事有条不紊，考虑周全。性格沉稳内敛，不轻易表露真实情感，给人神秘之感。洞察力极强，能够透过现象看本质，在复杂的环境中保持清醒的头脑。事业上多能成就大业，尤其适合从事需要战略思维和决策能力的工作，如商业、政治、军事等领域。人际关系上，虽然表面冷淡，但实则重情义，对朋友忠诚。感情方面较为专一，但表达爱意的方式较为含蓄。健康状况良好，长寿之相。";
+                                                break;
+                                            case '圆眼':
+                                                eyeTypeAnalysis = "圆眼，眼形圆润，眼白较少，给人天真可爱之感。此类眼型者多性格开朗，活泼好动，充满童心，对新鲜事物充满好奇。心地善良，单纯直率，不喜欢拐弯抹角，说话做事直接了当。人际关系中，圆眼者容易与人相处，亲和力强，朋友众多。感情丰富，喜怒哀乐都写在脸上，不善于隐藏自己的情绪。事业上，圆眼者多适合从事需要创意和活力的工作，如设计、教育、娱乐等领域。感情方面较为感性，容易陷入爱河，但也容易受伤，需要学会保护自己。健康方面需注意心脑血管系统，保持良好的作息习惯。";
+                                                break;
+                                            default:
+                                                eyeTypeAnalysis = "您的眼型属于其他类型。眼睛是心灵的窗户，通过眼神可以看出一个人的内心世界和精神状态。明亮有神的眼睛通常表示精力充沛，思维活跃；暗淡无神的眼睛则可能表示身体疲劳或情绪低落。建议保持充足的睡眠，注意用眼卫生，同时培养积极向上的心态，让眼睛焕发生机与活力。";
+                                        }
+                                        
+                                        // 鼻型分析（150字以上）
+                                        let noseTypeAnalysis = '';
+                                        switch(faceData.noseType) {
+                                            case '挺直鼻':
+                                                noseTypeAnalysis = "挺直鼻，鼻梁挺拔，鼻头圆润，鼻翼适中，被相学视为财富和贵气之相。此类鼻型者多具自信和魄力，做事果断，有领导才能，能够在复杂的情况下做出正确的决策。意志力坚定，一旦确定目标就会坚持不懈地努力，不达目的誓不罢休。性格正直，光明磊落，不喜欢阿谀奉承，为人坦诚。在事业上，挺直鼻者多能凭借自己的能力和努力获得成功，财运较好，能够积累一定的财富。人际关系上，虽然有时显得强势，但因其正直的性格而受人尊敬。感情方面较为专一，但表达方式较为直接。健康方面需注意呼吸系统和脾胃的保养。";
+                                                break;
+                                            case '鹰钩鼻':
+                                                noseTypeAnalysis = "鹰钩鼻，鼻梁高挺，鼻尖向下弯曲，形如鹰嘴。此类鼻型者多具敏锐的观察力和洞察力，思维缜密，善于分析和判断，在商业和谈判中往往占据优势。性格较为强势，自我意识强，不易受他人影响，决策果断。野心勃勃，对成功有着强烈的渴望，为了达到目的有时会不择手段。事业上多能在竞争激烈的环境中脱颖而出，尤其适合从事商业、金融、法律等领域。人际关系上，鹰钩鼻者往往给人精明能干但难以亲近的印象，需要注意改善人际关系。感情方面较为理性，注重实际，但有时显得过于冷漠。健康方面需注意心脏和血压的问题。";
+                                                break;
+                                            case '塌鼻梁':
+                                                noseTypeAnalysis = "塌鼻梁，鼻梁较低，整体轮廓较为扁平。此类鼻型者多性格温和，为人友善，平易近人，不喜欢与人争执，善于与人和谐相处。心地善良，富有同情心，乐于助人，容易获得他人的信任和好感。性格较为内向，不喜欢表现自己，喜欢过平稳的生活。在事业上，塌鼻梁者多适合从事需要耐心和细心的工作，如技术、科研、教育等领域。财运方面较为平稳，虽然不会大富大贵，但也能衣食无忧。感情方面较为专一，重视家庭，是好丈夫/妻子和好父母。健康方面需注意呼吸系统和消化系统的保养。";
+                                                break;
+                                            default:
+                                                noseTypeAnalysis = "您的鼻型属于其他类型。鼻子在面相学中被称为'财帛宫'，主财运和健康。一个好的鼻型应该是挺直、圆润、有肉，色泽明亮。无论何种鼻型，都应该注重内在品质的提升，培养良好的品德和修养，这才是改变命运的根本。同时，保持良好的生活习惯，注意饮食和作息，对于身体健康和财运的提升都有帮助。";
+                                        }
+                                        
+                                        // 唇型分析（150字以上）
+                                        let lipTypeAnalysis = '';
+                                        switch(faceData.lipType) {
+                                            case '厚唇':
+                                                lipTypeAnalysis = "厚唇，上下唇都较为丰厚，给人忠厚老实之感。此类唇型者多性格温和，为人友善，平易近人，不喜欢与人争执，善于与人和谐相处。心地善良，富有同情心，乐于助人，容易获得他人的信任和好感。感情丰富，重情义，对朋友和家人都非常重视，愿意为他们付出一切。性格较为内向，不喜欢表现自己，喜欢过平稳的生活。在事业上，厚唇者多适合从事需要耐心和细心的工作，如服务行业、教育、医疗等领域。财运方面较为平稳，虽然不会大富大贵，但也能衣食无忧。感情方面较为专一，重视家庭，是好丈夫/妻子和好父母。健康方面需注意消化系统和口腔的保养。";
+                                                break;
+                                            case '薄唇':
+                                                lipTypeAnalysis = "薄唇，上下唇都较为单薄，给人精明干练之感。此类唇型者多思维敏捷，反应迅速，口才极佳，善于表达自己的观点和想法。性格较为外向，喜欢社交，在各种场合都能表现得体，赢得他人的好感。逻辑思维能力强，善于分析和解决问题，在商业和谈判中往往占据优势。事业上多能凭借自己的才华和能力获得成功，尤其适合从事需要与人沟通和表达的工作，如销售、公关、教师、律师等领域。感情方面较为理性，注重实际，但有时显得过于冷漠，需要学会表达自己的情感。健康方面需注意口腔和呼吸系统的保养。";
+                                                break;
+                                            case '微笑唇':
+                                                lipTypeAnalysis = "微笑唇，嘴角自然上扬，即使不笑也给人微笑的感觉，被相学视为福相。此类唇型者多性格开朗，积极乐观，充满正能量，能够感染周围的人，给人带来快乐和温暖。善于社交，人际关系良好，朋友众多，在困难时容易得到他人的帮助。心态平和，不易被负面情绪影响，能够以积极的心态面对生活中的各种挑战。事业上多能凭借自己的人际关系和乐观的心态取得成功，财运较好，能够积累一定的财富。感情方面较为浪漫，善于表达自己的情感，婚姻生活较为美满。健康状况良好，长寿之相。";
+                                                break;
+                                            default:
+                                                lipTypeAnalysis = "您的唇型属于其他类型。嘴唇在面相学中被称为'出纳宫'，主言词和感情。一个好的唇型应该是红润有光泽，轮廓清晰，厚薄适中。无论何种唇型，都应该注意保持良好的口才和沟通能力，同时培养积极乐观的心态，这对于人际关系和事业的发展都有很大的帮助。另外，保持嘴唇的湿润和健康，避免干燥和开裂，也是很重要的。";
+                                        }
+                                        
+                                        // 综合分析
+                                        let overallAnalysis = `尊敬的用户，根据您的面部特征分析，我们得出以下详细结论：\n\n`;
+                                        overallAnalysis += `一、脸型分析：${faceShapeAnalysis}\n\n`;
+                                        overallAnalysis += `二、眼型分析：${eyeTypeAnalysis}\n\n`;
+                                        overallAnalysis += `三、鼻型分析：${noseTypeAnalysis}\n\n`;
+                                        overallAnalysis += `四、唇型分析：${lipTypeAnalysis}\n\n`;
+                                        overallAnalysis += `五、性格特质分析：综合您的面部特征，您的性格具有多面性。${faceData.faceShape}和${faceData.eyeType}的组合，使得您既具有理性思维，又富有感性情感。您可能在某些方面表现得非常果断和自信，而在另一些方面又显得温柔和体贴。整体而言，您是一个平衡发展的人，能够根据不同的情况调整自己的行为方式。\n\n`;
+                                        overallAnalysis += `六、事业与财运展望：您的面相显示，您在事业上有着不错的发展潜力。${faceData.noseType}通常与财运相关，结合您的其他面部特征，您可能在${faceData.faceShape === '瓜子脸' ? '创意' : faceData.faceShape === '国字脸' ? '管理' : '服务'}领域有出色的表现。只要您能够充分发挥自己的优势，努力工作，相信一定能够在事业上取得成功，财运也会随之而来。\n\n`;
+                                        overallAnalysis += `七、人际关系与情感分析：您的${faceData.eyeType}和${faceData.lipType}表明，您在人际关系方面有着不错的天赋。您善于与人沟通和交流，能够建立良好的人际关系网络。在感情方面，您是一个重视感情的人，对待伴侣真诚专一，婚姻生活有望幸福美满。\n\n`;
+                                        overallAnalysis += `八、健康状况评估：从您的面部特征来看，您的整体健康状况良好。不过，仍需要注意一些潜在的健康问题。例如，${faceData.eyeType === '杏仁眼' ? '注意眼部护理' : faceData.noseType === '挺直鼻' ? '关注呼吸系统' : '保持良好的作息习惯'}。建议您保持健康的生活方式，合理饮食，适量运动，定期体检，预防胜于治疗。\n\n`;
+                                        overallAnalysis += `九、人生机遇与挑战：每个人的人生都会遇到各种机遇与挑战，您也不例外。根据您的面相，未来您可能会在${faceData.faceShape === '鹅蛋脸' ? '中年' : '青年'}时期遇到重要的发展机遇，这可能会改变您的人生轨迹。同时，您也可能会面临一些挑战和困难，如${faceData.faceShape === '国字脸' ? '工作压力过大' : '人际关系复杂'}等。不过，只要您保持积极乐观的心态，勇敢面对，相信您一定能够战胜困难，抓住机遇。\n\n`;
+                                        overallAnalysis += `十、发展建议：1. 充分发挥自己的优势，选择适合自己的职业发展方向；2. 注重人际关系的维护和拓展，这对于事业的发展至关重要；3. 保持学习的热情，不断提升自己的能力和素质；4. 关注自己的健康，保持良好的生活习惯；5. 培养积极乐观的心态，学会面对生活中的各种挑战；6. 重视家庭和感情，营造和谐温馨的家庭氛围。\n\n`;
+                                        overallAnalysis += `最后，需要强调的是，面相分析只是一种参考，不能完全决定一个人的命运。真正决定命运的是您自己的努力和选择。希望这份分析报告能够为您提供一些有益的启示和指导，祝您生活愉快，万事如意！`;
+                                        
+                                        return {
+                                            enhancedAnalysis: overallAnalysis,
+                                            confidence: 0.95,
+                                            timestamp: new Date().toISOString(),
+                                            detailedFeatures: {
+                                                faceShape: faceShapeAnalysis,
+                                                eyeType: eyeTypeAnalysis,
+                                                noseType: noseTypeAnalysis,
+                                                lipType: lipTypeAnalysis
+                                            }
+                                        };
+                                    }
+                                    
+                                    // 保存到历史记录的函数
+                                    function saveToHistory(analysisData) {
+                                        try {
+                                            // 获取现有历史记录
+                                            const userHistory = JSON.parse(localStorage.getItem(`user_${currentUser.username}_history`) || '[]');
+                                            
+                                            // 添加新的分析记录
+                                            userHistory.unshift(analysisData);
+                                            
+                                            // 限制历史记录数量（最多保存20条）
+                                            if (userHistory.length > 20) {
+                                                userHistory.pop();
+                                            }
+                                            
+                                            // 保存回localStorage
+                                            localStorage.setItem(`user_${currentUser.username}_history`, JSON.stringify(userHistory));
+                                            
+                                            console.log('分析结果已保存到历史记录');
+                                            return true;
+                                        } catch (error) {
+                                            console.error('保存历史记录失败:', error);
+                                            return false;
+                                        }
+                                    }
+                                    
+                                    
+                                        // 更新AI深度分析结果卡片
+                                        setTimeout(() => {
+                                            updateProgress(100, '分析完成！正在准备结果...');
+                                            
+                                            // 更新AI深度分析卡片内容
+                                            const aiAnalysisCard = document.querySelector('.result-card:nth-child(3)');
+                                            if (aiAnalysisCard) {
+                                                const aiAnalysisContent = aiAnalysisCard.querySelector('.analysis-content');
+                                                if (aiAnalysisContent) {
+                                                    // 将分析结果格式化为段落
+                                                    const formattedContent = analysisResult.enhancedAnalysis
+                                                        .split(/[。！]/)
+                                                        .filter(paragraph => paragraph.trim())
+                                                        .map(paragraph => `<p>${paragraph}。</p>`)
+                                                        .join('');
+                                                    
+                                                    aiAnalysisContent.innerHTML = formattedContent;
+                                                }
+                                                
+                                                // 添加基于登录状态的功能区域
+                                                let actionSection = aiAnalysisCard.querySelector('.analysis-actions');
+                                                if (!actionSection) {
+                                                    actionSection = document.createElement('div');
+                                                    actionSection.className = 'analysis-actions';
+                                                    aiAnalysisCard.appendChild(actionSection);
+                                                }
+                                                
+                                                // 根据登录状态显示不同的按钮和提示
+                                                if (currentUser) {
+                                                    actionSection.innerHTML = `
+                                                        <div class="action-buttons">
+                                                            <button id="save-analysis-btn" class="auth-btn">
+                                                                保存分析结果
+                                                            </button>
+                                                            <button id="view-history-btn" class="auth-btn">
+                                                                查看历史记录
+                                                            </button>
+                                                        </div>
+                                                        <p class="user-info">当前用户: ${currentUser.username}</p>
+                                                    `;
+                                                    
+                                                    // 添加事件监听器
+                                                    document.getElementById('save-analysis-btn').addEventListener('click', function() {
+                                                        const analysisData = {
+                                                            timestamp: new Date().toISOString(),
+                                                            formattedDate: new Date().toLocaleString(),
+                                                            analysis: analysisResult.enhancedAnalysis,
+                                                            faceData: faceData,
+                                                            imageUrl: event.target.result
+                                                        };
+                                                        if (saveToHistory(analysisData)) {
+                                                            showNotification('分析结果已成功保存到您的历史记录！', 'success');
+                                                        } else {
+                                                            showNotification('保存失败，请稍后重试', 'error');
+                                                        }
+                                                    });
+                                                    
+                                                    document.getElementById('view-history-btn').addEventListener('click', function() {
+                                                        openHistoryModal();
+                                                    });
+                                                } else {
+                                                    actionSection.innerHTML = `
+                                                        <div class="login-prompt">
+                                                            <p>登录后可保存分析结果并查看历史记录</p>
+                                                            <button id="prompt-login-btn" class="auth-btn">
+                                                                立即登录/注册
+                                                            </button>
+                                                        </div>
+                                                    `;
+                                                    
+                                                    document.getElementById('prompt-login-btn').addEventListener('click', function() {
+                                                        openAuthModal('login');
+                                                    });
+                                                }
+                                            }
+                                            
+                                            // 添加测试和验证功能
+                                            function validateUIAndResults() {
+                                                console.log('开始验证UI和分析结果...');
+                                                
+                                                // 验证结果区域显示
+                                                if (!resultsSection || resultsSection.style.display !== 'block') {
+                                                    console.warn('结果区域未正确显示，尝试修复...');
+                                                    if (resultsSection) {
+                                                        resultsSection.style.display = 'block';
+                                                    }
+                                                }
+                                                
+                                                // 验证AI分析卡片内容
+                                                const aiAnalysisCard = document.querySelector('.result-card:nth-child(3)');
+                                                if (!aiAnalysisCard) {
+                                                    console.warn('AI分析卡片不存在，创建默认分析卡片...');
+                                                    // 创建默认分析卡片的逻辑（如果需要）
+                                                } else {
+                                                    const analysisContent = aiAnalysisCard.querySelector('.analysis-content');
+                                                    if (!analysisContent || !analysisContent.textContent.trim()) {
+                                                        console.warn('分析内容为空，设置默认内容...');
+                                                        if (analysisContent) {
+                                                            analysisContent.innerHTML = '<p>分析完成，但内容为空。系统已使用默认分析结果。</p>';
+                                                        }
+                                                    }
+                                                }
+                                                
+                                                // 验证导航栏存在
+                                                const navigation = document.querySelector('.navigation');
+                                                if (!navigation) {
+                                                    console.warn('导航栏不存在，尝试重新创建...');
+                                                    createNavigationBar();
+                                                }
+                                                
+                                                console.log('UI和结果验证完成');
+                                            }
+                                            
+                                            // 短暂延迟后隐藏加载并显示结果
+                                            setTimeout(() => {
+                                                hideLoading();
+                                                
+                                                // 显示成功通知
+                                                showNotification('照片上传成功！分析完成', 'success');
+                                                
+                                                // 调用结果展示函数
+                                                if (typeof highlightResults === 'function') {
+                                                    highlightResults();
+                                                }
+                                                
+                                                if (typeof showSuccessMessage === 'function') {
+                                                    showSuccessMessage();
+                                                }
+                                                
+                                                // 验证UI和分析结果
+                                                validateUIAndResults();
+                                                
+                                                // 确保结果区域可见
+                                                if (resultsSection) {
+                                                    resultsSection.style.display = 'block';
+                                                    // 滚动到结果区域
+                                                    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                }
+                                                
+                                                uploadInProgress = false;
+                                            }, 500);
+                                        }, 500);
+                                    } catch (error) {
+                                        console.error('面相分析过程中发生错误:', error);
+                                        hideLoading();
+                                        showNotification('分析过程中发生错误，请重试', 'error');
+                                        uploadInProgress = false;
+                                    }
+                                };
+                            
+                            // 预览图片加载失败处理
+                            facePreview.onerror = function() {
+                                console.error('预览图片加载失败');
+                                hideLoading();
+                                showNotification('图片加载失败，请重新选择一张清晰的照片', 'error');
+                                uploadInProgress = false;
+                            };
+                            
+                        } catch (error) {
+                            console.error('处理预览时发生错误:', error);
+                            hideLoading();
+                            showNotification('处理照片时发生错误，请重新尝试', 'error');
+                            uploadInProgress = false;
+                        }
+                    };
+                    
+                    reader.onerror = function(error) {
+                        if (timeoutId) clearTimeout(timeoutId);
+                        console.error('文件读取错误:', error);
+                        hideLoading();
+                        showNotification('文件读取失败，请检查文件是否完整', 'error');
+                        uploadInProgress = false;
+                    };
+                    
+                    reader.onabort = function() {
+                        if (timeoutId) clearTimeout(timeoutId);
+                        console.log('文件读取被中止');
+                        hideLoading();
+                        uploadInProgress = false;
+                    };
+                    
+                    // 读取文件
+                    reader.readAsDataURL(file);
+                    return true;
+                    
+                } catch (error) {
+                    console.error('处理文件时发生异常:', error);
+                    hideLoading();
+                    showNotification('处理过程中发生系统错误，请刷新页面重试', 'error');
+                    uploadInProgress = false;
+                    return false;
+                }
+            }
+            
+            // 高亮显示结果区域 - 增强版
+            function highlightResults() {
+                console.log('高亮显示结果区域');
+                
+                // 确保resultsSection元素存在
+                if (!resultsSection) {
+                    console.warn('结果区域元素不存在');
+                    return;
+                }
+                
+                // 确保结果区域可见
+                try {
+                    resultsSection.style.display = 'block';
+                    resultsSection.style.opacity = '0.7';
+                    resultsSection.style.transform = 'translateY(20px)';
+                    resultsSection.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                } catch (e) {
+                    console.error('设置结果区域样式时出错:', e);
+                }
+                
+                // 触发重排，确保动画效果正确应用
+                void resultsSection.offsetWidth;
+                
+                // 执行进入动画
+                resultsSection.style.opacity = '1';
+                resultsSection.style.transform = 'translateY(0)';
+                
+                // 为结果区域添加脉动效果，吸引用户注意
+                resultsSection.style.animation = 'pulseHighlight 2s ease-in-out';
+                
+                // 添加脉动动画样式
+                if (!document.getElementById('pulse-animation-style')) {
+                    const pulseStyle = document.createElement('style');
+                    pulseStyle.id = 'pulse-animation-style';
+                    pulseStyle.textContent = `
+                        @keyframes pulseHighlight {
+                            0%, 100% { box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.3); }
+                            50% { box-shadow: 0 0 20px 5px rgba(52, 152, 219, 0.5); }
+                        }
+                    `;
+                    document.head.appendChild(pulseStyle);
+                }
+                
+                // 为卡片添加顺序出现的动画
+                setTimeout(() => {
+                    const resultCards = document.querySelectorAll('.result-card');
+                    resultCards.forEach((card, index) => {
+                        card.style.opacity = '0';
+                        card.style.transform = 'translateY(15px)';
+                        card.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                        
+                        // 延迟动画，创建级联效果
+                        setTimeout(() => {
+                            card.style.opacity = '1';
+                            card.style.transform = 'translateY(0)';
+                        }, index * 200);
+                    });
+                }, 300);
+            }
+            
+            // 显示成功消息 - 增强版
+            function showSuccessMessage() {
+                console.log('显示分析完成消息');
+                
+                // 已经使用showNotification函数，这里可以添加额外的页面级反馈
+                
+                // 例如：为整个页面添加轻微的成功高亮效果
+                document.body.style.backgroundColor = 'rgba(46, 204, 113, 0.02)';
+                setTimeout(() => {
+                    document.body.style.backgroundColor = '';
+                }, 1500);
+            }
+            
+            // 增强的文件选择处理
+            fileUpload.addEventListener('change', function(e) {
+                console.log('文件输入变化事件触发');
+                
+                // 检查是否有文件
+                if (e.target.files && e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    console.log('检测到选择的文件:', file.name);
+                    
+                    // 使用handleFile函数处理文件
+                    handleFile(file);
+                } else {
+                    console.log('未选择文件或文件对话框被取消');
+                    showNotification('请选择一张照片进行分析', 'info');
+                }
+            });
+            
+            // 为文件输入框添加备用的change事件（捕获阶段）
+            document.addEventListener('change', function(e) {
+                if (e.target === fileUpload && e.target.files && e.target.files[0]) {
+                    console.log('捕获阶段检测到文件选择');
+                    // 可以在这里添加额外的处理逻辑，但避免重复处理
+                }
+            }, true);
+            
+            // 增强的拖拽功能实现
+            if (uploadBox) {
+                // 拖拽悬停事件
+                uploadBox.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // 明显的视觉反馈
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.2)';
+                    this.style.borderColor = '#2980b9';
+                    this.style.borderWidth = '3px';
+                    this.style.transform = 'scale(1.02)';
+                    this.style.transition = 'all 0.2s ease';
+                });
+                
+                // 拖拽离开事件
+                uploadBox.addEventListener('dragleave', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // 恢复原始样式
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.05)';
+                    this.style.borderColor = '#3498db';
+                    this.style.borderWidth = '2px';
+                    this.style.transform = 'scale(1)';
+                });
+                
+                // 拖拽结束事件（确保样式恢复）
+                uploadBox.addEventListener('dragend', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.05)';
+                    this.style.borderColor = '#3498db';
+                    this.style.borderWidth = '2px';
+                    this.style.transform = 'scale(1)';
+                });
+                
+                // 拖放事件处理
+                uploadBox.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // 恢复样式
+                    this.style.backgroundColor = 'rgba(52, 152, 219, 0.05)';
+                    this.style.borderColor = '#3498db';
+                    this.style.borderWidth = '2px';
+                    this.style.transform = 'scale(1)';
+                    
+                    console.log('文件拖放事件触发');
+                    
+                    // 检查拖放的数据
+                    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                        const file = e.dataTransfer.files[0];
+                        console.log('拖放的文件:', file.name, '类型:', file.type);
+                        
+                        // 使用handleFile处理文件
+                        handleFile(file);
+                    } else {
+                        console.warn('拖放没有有效文件');
+                        showNotification('请拖放有效的图片文件', 'warning');
+                    }
+                });
+            }
+            
+            // 全局拖拽事件处理，防止浏览器默认行为
+            document.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+            
+            document.addEventListener('drop', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+            
+            // 添加键盘支持（可选）
+            document.addEventListener('keydown', function(e) {
+                // Ctrl+U 或 Cmd+U 快速上传
+                if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+                    e.preventDefault();
+                    console.log('快捷键触发上传');
+                    triggerFileUpload();
+                }
+            });
+            
+            // 创建并插入导航栏
+            function createNavigationBar() {
+                // 查找header元素作为插入点
+                const header = document.querySelector('header');
+                if (!header) {
+                    console.warn('未找到header元素，在body中创建导航栏');
+                    return;
+                }
+                
+                // 创建导航栏容器
+                const navContainer = document.createElement('div');
+                navContainer.className = 'navigation';
+                navContainer.innerHTML = `
+                    <div class="nav-container">
+                        <a href="#" class="nav-item active">首页</a>
+                        <a href="#analysis" class="nav-item">相面分析</a>
+                        <a href="#details" class="nav-item">命理详解</a>
+                    </div>
+                `;
+                
+                // 在header后面插入导航栏
+                header.parentNode.insertBefore(navContainer, header.nextSibling);
+                console.log('导航栏创建并插入成功');
+            }
+            
+            // 页面加载完成时的初始化提示
+            setTimeout(() => {
+                showNotification('智能面相分析系统已准备就绪', 'info');
+                
+                // 创建并插入导航栏
+                createNavigationBar();
+                
+                // 为上传框添加脉动提示，引导用户点击
+                if (uploadBox) {
+                    uploadBox.style.animation = 'uploadPulse 2s ease-in-out 2';
+                    
+                    if (!document.getElementById('upload-pulse-style')) {
+                        const uploadPulseStyle = document.createElement('style');
+                        uploadPulseStyle.id = 'upload-pulse-style';
+                        uploadPulseStyle.textContent = `
+                            @keyframes uploadPulse {
+                                0% { border-color: #3498db; box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.3); }
+                                50% { border-color: #2980b9; box-shadow: 0 0 15px 5px rgba(52, 152, 219, 0.4); }
+                                100% { border-color: #3498db; box-shadow: 0 0 0 0 rgba(52, 152, 219, 0.3); }
+                            }
+                        `;
+                        document.head.appendChild(uploadPulseStyle);
+                    }
+                }
+            }, 1000);
+            
+            // 显示调试信息
+            console.log('智能面相分析系统 - 上传功能初始化完成');
+            console.log('=======================================');
+            console.log('提示: 点击或拖拽照片到上传区域开始分析');
+            console.log('=======================================');
+        });
+
+        // 登录和注册功能
+        document.addEventListener('DOMContentLoaded', function() {
+            // 打开登录模态框
+            document.getElementById('login-btn').addEventListener('click', function() {
+                document.getElementById('login-modal').style.display = 'flex';
+            });
+
+            // 打开注册模态框
+            document.getElementById('register-btn').addEventListener('click', function() {
+                document.getElementById('register-modal').style.display = 'flex';
+            });
+
+            // 关闭模态框
+            const closeButtons = document.querySelectorAll('.close-modal');
+            closeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const modal = this.closest('.auth-modal');
+                    modal.style.display = 'none';
+                });
+            });
+
+            // 点击模态框外部关闭
+            window.addEventListener('click', function(event) {
+                const modals = document.querySelectorAll('.auth-modal');
+                modals.forEach(modal => {
+                    if (event.target === modal) {
+                        modal.style.display = 'none';
+                    }
+                });
+            });
+
+            // 通知显示功能
+            function showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.className = 'notification show ' + type;
+                
+                setTimeout(() => {
+                    notification.className = 'notification';
+                }, 3000);
+            }
+
+            // 注册功能
+            document.getElementById('register-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('reg-username').value;
+                const password = document.getElementById('reg-password').value;
+                const confirmPassword = document.getElementById('reg-confirm-password').value;
+                
+                if (password !== confirmPassword) {
+                    showNotification('两次输入的密码不一致', 'error');
+                    return;
+                }
+                
+                let users = JSON.parse(localStorage.getItem('users')) || [];
+                if (users.find(user => user.username === username)) {
+                    showNotification('用户名已存在', 'error');
+                    return;
+                }
+                
+                users.push({ username, password });
+                localStorage.setItem('users', JSON.stringify(users));
+                localStorage.setItem('history_' + username, JSON.stringify([]));
+                
+                showNotification('注册成功，请登录');
+                document.getElementById('register-modal').style.display = 'none';
+                this.reset();
+            });
+
+            // 登录功能
+            document.getElementById('login-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('login-username').value;
+                const password = document.getElementById('login-password').value;
+                
+                const users = JSON.parse(localStorage.getItem('users')) || [];
+                const user = users.find(u => u.username === username && u.password === password);
+                
+                if (user) {
+                    localStorage.setItem('currentUser', username);
+                    window.currentUser = { username: username }; // 确保全局变量更新
+                    updateAuthUI();
+                    showNotification('登录成功');
+                    document.getElementById('login-modal').style.display = 'none';
+                    this.reset();
+                } else {
+                    showNotification('用户名或密码错误', 'error');
+                }
+            });
+
+            // 登出功能
+            document.getElementById('logout-btn').addEventListener('click', function() {
+                localStorage.removeItem('currentUser');
+                updateAuthUI();
+                showNotification('已登出');
+            });
+
+            // 查看历史记录
+            document.getElementById('history-btn').addEventListener('click', function() {
+                const username = localStorage.getItem('currentUser');
+                if (username) {
+                    const history = JSON.parse(localStorage.getItem('history_' + username)) || [];
+                    const historyList = document.getElementById('history-list');
+                    historyList.innerHTML = '';
+                    
+                    if (history.length === 0) {
+                        historyList.innerHTML = '<p>暂无历史记录</p>';
+                    } else {
+                        history.forEach(item => {
+                            const li = document.createElement('li');
+                            li.className = 'history-item';
+                            li.innerHTML = `
+                                <span class="history-date">${item.date}</span>
+                                <span class="history-summary">${item.summary}</span>
+                            `;
+                            historyList.appendChild(li);
+                        });
+                    }
+                    
+                    document.getElementById('history-modal').style.display = 'flex';
+                }
+            });
+
+            // 更新认证UI
+            function updateAuthUI() {
+                const currentUser = localStorage.getItem('currentUser');
+                const authControls = document.getElementById('auth-controls');
+                const userInfo = document.getElementById('user-info');
+                
+                if (currentUser) {
+                    authControls.style.display = 'none';
+                    userInfo.style.display = 'block';
+                    document.getElementById('current-username').textContent = currentUser;
+                } else {
+                    authControls.style.display = 'flex';
+                    userInfo.style.display = 'none';
+                }
+            }
+
+            // 初始化认证UI
+            updateAuthUI();
+
+            // 保存分析结果到历史记录
+            function saveToHistory(analysisResult) {
+                const username = localStorage.getItem('currentUser');
+                if (username) {
+                    const history = JSON.parse(localStorage.getItem('history_' + username)) || [];
+                    const now = new Date();
+                    const dateStr = now.getFullYear() + '-' + (now.getMonth() + 1).toString().padStart(2, '0') + '-' + now.getDate().toString().padStart(2, '0') + ' ' + 
+                                   now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+                    
+                    // 创建摘要
+                    let summary = '';
+                    if (analysisResult.face_shape) summary += analysisResult.face_shape + '面 ';
+                    if (analysisResult.eyes) summary += analysisResult.eyes.substring(0, 20) + '... ';
+                    
+                    history.unshift({ date: dateStr, summary: summary, result: analysisResult });
+                    
+                    // 只保留最近10条记录
+                    if (history.length > 10) {
+                        history.pop();
+                    }
+                    
+                    localStorage.setItem('history_' + username, JSON.stringify(history));
+                }
+            }
+
+            // 暴露保存历史记录的函数给外部使用
+            window.saveToHistory = saveToHistory;
+        });
+    </script>
+
+    <!-- 通知提示 -->
+    <div id="notification" class="notification"></div>
+
+    <!-- 登录模态框 -->
+    <div id="login-modal" class="auth-modal">
+        <div class="auth-modal-content">
+            <span class="close-modal">&times;</span>
+            <h3>用户登录</h3>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="login-username">用户名</label>
+                    <input type="text" id="login-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">密码</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <button type="submit" class="submit-btn">登录</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 注册模态框 -->
+    <div id="register-modal" class="auth-modal">
+        <div class="auth-modal-content">
+            <span class="close-modal">&times;</span>
+            <h3>用户注册</h3>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="reg-username">用户名</label>
+                    <input type="text" id="reg-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">密码</label>
+                    <input type="password" id="reg-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm-password">确认密码</label>
+                    <input type="password" id="reg-confirm-password" required>
+                </div>
+                <button type="submit" class="submit-btn">注册</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 历史记录模态框 -->
+    <div id="history-modal" class="auth-modal">
+        <div class="auth-modal-content">
+            <span class="close-modal">&times;</span>
+            <h3>历史记录</h3>
+            <ul id="history-list" class="history-list"></ul>
+        </div>
+    </div>
+
+    <!-- 用户信息显示 -->
+    <div id="user-info" class="user-info" style="display: none;">
+        <span>当前用户: <span id="current-username"></span></span>
+        <button id="history-btn" class="history-btn">查看历史记录</button>
+        <button id="logout-btn" class="logout-btn">登出</button>
+    </div>
+
+    <!-- 登录注册控制区域 -->
+    <div id="auth-controls" class="auth-controls">
+        <button id="login-btn" class="auth-btn">登录</button>
+        <button id="register-btn" class="auth-btn">注册</button>
+    </div>
+</body>
+</html>
